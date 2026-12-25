@@ -4,14 +4,29 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 
-class CategoryController extends Controller
+class CategoryController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('role:admin', only: [
+                'create',
+                'store',
+                'edit',
+                'update',
+                'destroy'
+            ]),
+        ];
+    }
+
     // READ: Menampilkan semua kategori
     public function index()
     {
         $categories = Category::all();
-        // PERBAIKAN: Mengambil tampilan halaman index, bukan JSON
+
         return view('categories.index', compact('categories'));
     }
 
@@ -24,14 +39,12 @@ class CategoryController extends Controller
     // STORE: Simpan kategori baru
     public function store(Request $request)
     {
-        // PERBAIKAN: Tampung hasil validasi ke dalam variabel
         $validated = $request->validate([
             'name' => 'required|max:255'
         ]);
 
         Category::create($validated);
 
-        // PERBAIKAN: Redirect ke halaman index disertai pesan sukses
         return redirect()->route('categories.index')
             ->with('success', 'Kategori berhasil ditambahkan.');
     }
@@ -40,7 +53,7 @@ class CategoryController extends Controller
     public function show(string $id)
     {
         $category = Category::findOrFail($id);
-        // PERBAIKAN: Mengirimkan data kategori ke halaman detail
+
         return view('categories.show', compact('category'));
     }
 
@@ -48,6 +61,7 @@ class CategoryController extends Controller
     public function edit(string $id)
     {
         $category = Category::findOrFail($id);
+
         return view('categories.edit', compact('category'));
     }
 
@@ -61,7 +75,6 @@ class CategoryController extends Controller
         $category = Category::findOrFail($id);
         $category->update($validated);
 
-        // PERBAIKAN: Redirect kembali ke index setelah berhasil update
         return redirect()->route('categories.index')
             ->with('success', 'Kategori berhasil diperbarui.');
     }
@@ -72,7 +85,6 @@ class CategoryController extends Controller
         $category = Category::findOrFail($id);
         $category->delete();
 
-        // PERBAIKAN: Redirect kembali ke index setelah berhasil dihapus
         return redirect()->route('categories.index')
             ->with('success', 'Kategori berhasil dihapus.');
     }

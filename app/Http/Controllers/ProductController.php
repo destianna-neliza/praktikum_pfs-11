@@ -5,10 +5,24 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Product;
 use App\Models\Category;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 
-class ProductController extends Controller
+class ProductController extends Controller implements HasMiddleware
 {
-    // READ: Menampilkan semua produk
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('role:admin', only: [
+                'create',
+                'store',
+                'edit',
+                'update',
+                'destroy'
+            ]),
+        ];
+    }
+
     public function index()
     {
         $products = Product::with('category')->get();
@@ -16,7 +30,6 @@ class ProductController extends Controller
         return view('products.index', compact('products'));
     }
 
-    // CREATE: Form tambah produk
     public function create()
     {
         $categories = Category::all();
@@ -24,7 +37,6 @@ class ProductController extends Controller
         return view('products.create', compact('categories'));
     }
 
-    // STORE: Simpan produk baru
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -40,7 +52,6 @@ class ProductController extends Controller
             ->with('success', 'Produk berhasil ditambahkan.');
     }
 
-    // READ: Menampilkan detail produk
     public function show(string $id)
     {
         $product = Product::with('category')->findOrFail($id);
@@ -48,7 +59,6 @@ class ProductController extends Controller
         return view('products.show', compact('product'));
     }
 
-    // UPDATE: Form edit produk
     public function edit(string $id)
     {
         $product = Product::findOrFail($id);
@@ -57,7 +67,6 @@ class ProductController extends Controller
         return view('products.edit', compact('product', 'categories'));
     }
 
-    // UPDATE: Update produk
     public function update(Request $request, string $id)
     {
         $validated = $request->validate([
@@ -74,7 +83,6 @@ class ProductController extends Controller
             ->with('success', 'Produk berhasil diperbarui.');
     }
 
-    // DELETE: Hapus produk
     public function destroy(string $id)
     {
         $product = Product::findOrFail($id);
